@@ -44,3 +44,12 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Firebase emulators
+firestore-debug.log
+firebase-debug.log
+ui-debug.log
+
+# Claves de cuentas de servicio (nunca subir)
+*serviceAccount*.json
+*-firebase-adminsdk-*.json

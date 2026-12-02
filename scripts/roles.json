@@ -1,0 +1,9 @@
+[
+  { "id": "administrador", "name": "Administrador", "description": "Acceso total al sistema.", "order": 1 },
+  { "id": "tesorero_general", "name": "Tesorero General", "description": "Gestiona las finanzas generales de la iglesia.", "order": 2 },
+  { "id": "tesorero_caballeros", "name": "Tesorero de Caballeros", "description": "Gestiona las finanzas del grupo de caballeros.", "order": 3 },
+  { "id": "tesorero_damas", "name": "Tesorero de Damas", "description": "Gestiona las finanzas del grupo de damas.", "order": 4 },
+  { "id": "tesorero_jovenes", "name": "Tesorero de Jóvenes", "description": "Gestiona las finanzas del grupo de jóvenes.", "order": 5 },
+  { "id": "secretario", "name": "Secretario/a", "description": "Gestiona registros y miembros.", "order": 6 },
+  { "id": "sin_permisos", "name": "Usuario sin permisos", "description": "Rol inicial de todo usuario nuevo. No tiene acceso a ningún módulo.", "order": 7 }
+]

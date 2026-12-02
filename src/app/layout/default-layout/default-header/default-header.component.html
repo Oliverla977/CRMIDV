@@ -59,19 +59,19 @@
 <ng-template #userDropdown>
   <c-dropdown [popperOptions]="{ placement: 'bottom-start' }" variant="nav-item">
     <button [caret]="false" cDropdownToggle class="py-0 pe-0" aria-label="Open user menu">
-      <c-avatar
-        shape="rounded-1"
-        size="md"
-        src="./assets/images/avatars/8.jpg"
-        status="success"
-        textColor="primary"
-        alt="User avatar"
-      />
+      @if (user()?.photoURL; as photo) {
+        <c-avatar shape="rounded-1" size="md" [src]="photo" status="success" alt="Foto de perfil" />
+      } @else {
+        <c-avatar shape="rounded-1" size="md" color="primary" textColor="white" status="success">
+          {{ userInitial() }}
+        </c-avatar>
+      }
     </button>
     <ul cDropdownMenu class="pt-0 w-auto">
       <li>
         <h6 cDropdownHeader class="bg-body-secondary text-body-secondary fw-semibold py-2 rounded-top">
-          Account
+          {{ user()?.displayName || 'Cuenta' }}
+          <div class="fw-normal small">{{ user()?.email }}</div>
         </h6>
       </li>
       <li>
@@ -150,10 +150,10 @@
         </a>
       </li>
       <li>
-        <a cDropdownItem routerLink="">
+        <button cDropdownItem type="button" (click)="logout()">
           <svg cIcon class="me-2" name="cilAccountLogout"></svg>
-          Logout
-        </a>
+          Cerrar sesión
+        </button>
       </li>
     </ul>
   </c-dropdown>

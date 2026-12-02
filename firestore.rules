@@ -1,0 +1,218 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: authLogs
+// Document ID: auto-generated (addDoc)
+// Purpose: bitácora inmutable de inicios y cierres de sesión.
+// Fields:
+//   - event: string (required, 'login' | 'logout')
+//   - uid: string (required, == request.auth.uid, immutable)
+//   - email: string (required, == request.auth.token.email)
+//   - displayName: string | null (required, <= 100 chars)
+//   - photoURL: string | null (required, https URL, <= 500 chars)
+//   - provider: string (required, <= 50 chars, ej. 'google.com')
+//   - sessionId: string | null (required, <= 64 chars) - relaciona login con logout
+//   - createdAt: timestamp (required, == request.time / serverTimestamp())
+//   - device: map (required) con solo estas llaves:
+//       userAgent (string <= 500), browser (string <= 50), os (string <= 50),
+//       deviceType ('mobile' | 'tablet' | 'desktop'), platform (string <= 50),
+//       language (string <= 20), timezone (string <= 60), screen (string <= 20),
+//       viewport (string <= 20), pixelRatio (number 0..10), touch (bool)
+//
+// Acceso:
+//   - create: solo el propio usuario autenticado, con datos válidos.
+//   - read: solo usuarios con rol 'administrador' (users/{uid}.roleId).
+//   - update/delete: denegado desde el cliente (bitácora inmutable).
+//
+// ---------------------------------------------------------------
+// Collection: users
+// Document ID: uid de Firebase Auth
+// Fields:
+//   - uid: string (required, == document ID, immutable)
+//   - email: string (required, == request.auth.token.email, immutable)
+//   - displayName: string | null (required, <= 100 chars)
+//   - photoURL: string | null (required, https URL, <= 500 chars)
+//   - roleId: string (required, id de la colección roles; al crear SIEMPRE 'sin_permisos';
+//                     el propio usuario NUNCA puede cambiarlo; solo un administrador
+//                     (el de otros usuarios) o el Admin SDK / consola)
+//   - createdAt: timestamp (required, == request.time al crear, immutable)
+//   - lastLoginAt: timestamp (required, == request.time en cada escritura)
+//
+// Acceso:
+//   - read: el propio usuario o un administrador (listado de usuarios).
+//   - create: solo el propio usuario, con rol 'sin_permisos'.
+//   - update: el propio usuario solo lastLoginAt, displayName y photoURL;
+//             un administrador solo roleId de OTROS usuarios.
+//   - delete: denegado.
+//
+// ---------------------------------------------------------------
+// Collection: roles
+// Document ID: id del rol (administrador, tesorero_general, ...)
+// Fields: name (string), description (string), order (number), updatedAt (timestamp)
+//
+// Acceso:
+//   - read: cualquier usuario autenticado (no contiene datos personales).
+//   - write: denegado; se cargan con `npm run seed:roles` (Admin SDK).
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // El rol vive en users/{uid}.roleId y el usuario no puede modificarlo
+    // (ver reglas de update), así que es seguro usarlo para autorizar.
+    function isAdmin() {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.roleId == 'administrador';
+    }
+
+    function uidUnchanged() {
+      return request.resource.data.uid == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isStringMax(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+
+    function isNullableStringMax(value, maxLen) {
+      return value == null || isStringMax(value, maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string && url.matches('^https://.*');
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidDevice(device) {
+      let keys = ['userAgent', 'browser', 'os', 'deviceType', 'platform', 'language',
+                  'timezone', 'screen', 'viewport', 'pixelRatio', 'touch'];
+      return device is map &&
+        device.keys().hasAll(keys) &&
+        device.keys().hasOnly(keys) &&
+        isStringMax(device.userAgent, 500) &&
+        isStringMax(device.browser, 50) &&
+        isStringMax(device.os, 50) &&
+        device.deviceType in ['mobile', 'tablet', 'desktop'] &&
+        isStringMax(device.platform, 50) &&
+        isStringMax(device.language, 20) &&
+        isStringMax(device.timezone, 60) &&
+        isStringMax(device.screen, 20) &&
+        isStringMax(device.viewport, 20) &&
+        device.pixelRatio is number && device.pixelRatio > 0 && device.pixelRatio <= 10 &&
+        device.touch is bool;
+    }
+
+    function isValidAuthLog(data) {
+      let fields = ['event', 'uid', 'email', 'displayName', 'photoURL', 'provider',
+                    'sessionId', 'createdAt', 'device'];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.event in ['login', 'logout'] &&
+        isOwner(data.uid) &&
+        uidUnchanged() &&
+        isValidEmail(data.email) &&
+        data.email == request.auth.token.email &&
+        isNullableStringMax(data.displayName, 100) &&
+        (data.photoURL == null || (isValidUrl(data.photoURL) && data.photoURL.size() <= 500)) &&
+        isStringMax(data.provider, 50) &&
+        isNullableStringMax(data.sessionId, 64) &&
+        data.createdAt == request.time &&
+        isValidDevice(data.device);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Ids válidos de la colección roles (mantener igual que src/app/core/users/roles.ts).
+    function validRoleIds() {
+      return ['administrador', 'tesorero_general', 'tesorero_caballeros',
+              'tesorero_damas', 'tesorero_jovenes', 'secretario', 'sin_permisos'];
+    }
+
+    function isValidUser(userId, data) {
+      let fields = ['uid', 'email', 'displayName', 'photoURL', 'roleId', 'createdAt', 'lastLoginAt'];
+      return hasRequiredFields(fields) &&
+        hasOnlyAllowedFields(fields) &&
+        data.uid == userId &&
+        isValidEmail(data.email) &&
+        isNullableStringMax(data.displayName, 100) &&
+        (data.photoURL == null || (isValidUrl(data.photoURL) && data.photoURL.size() <= 500)) &&
+        data.roleId in validRoleIds() &&
+        data.createdAt is timestamp &&
+        data.lastLoginAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Primer login: el usuario solo puede crearse a sí mismo y sin permisos.
+      allow create: if isOwner(userId) &&
+        isValidUser(userId, request.resource.data) &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.roleId == 'sin_permisos' &&
+        request.resource.data.createdAt == request.time;
+
+      // Logins siguientes: solo fecha de último login, nombre y foto.
+      // roleId, email, uid y createdAt quedan bloqueados.
+      allow update: if isOwner(userId) &&
+        isValidUser(userId, request.resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['lastLoginAt', 'displayName', 'photoURL']);
+
+      // Un administrador puede cambiar SOLO el rol de OTRO usuario (no el suyo,
+      // para no quedarse sin acceso por error). El resto del perfil queda intacto.
+      allow update: if isAdmin() &&
+        request.auth.uid != userId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['roleId']) &&
+        request.resource.data.roleId in validRoleIds();
+
+      allow delete: if false;
+    }
+
+    match /roles/{roleId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /authLogs/{logId} {
+      // Bitácora inmutable: solo se agregan registros propios y válidos.
+      allow create: if isAuthenticated() && isValidAuthLog(request.resource.data);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Todo lo demás queda denegado por defecto.
+  }
+}

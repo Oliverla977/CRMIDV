@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { NgScrollbar } from 'ngx-scrollbar';
 
@@ -16,7 +16,8 @@ import {
 } from '@coreui/angular';
 
 import { DefaultFooterComponent, DefaultHeaderComponent } from './';
-import { navItems } from './_nav';
+import { adminNavItems, navItems } from './_nav';
+import { UserService } from '../../core/users/user.service';
 
 function isOverflown(element: HTMLElement) {
   return (
@@ -48,5 +49,14 @@ function isOverflown(element: HTMLElement) {
   ]
 })
 export class DefaultLayoutComponent {
-  public navItems = [...navItems];
+  readonly #userService = inject(UserService);
+
+  /** Menú lateral: la sección Administración solo aparece para administradores. */
+  readonly navItems = computed(() => {
+    if (!this.#userService.isAdmin()) {
+      return navItems;
+    }
+    // Se inserta después de Dashboard.
+    return [navItems[0], ...adminNavItems, ...navItems.slice(1)];
+  });
 }

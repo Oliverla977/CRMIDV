@@ -1,5 +1,22 @@
 import { INavData } from '@coreui/angular';
 
+/** Sección visible solo para usuarios con rol Administrador. */
+export const adminNavItems: INavData[] = [
+  {
+    title: true,
+    name: 'Administración'
+  },
+  {
+    name: 'Bitácora de sesiones',
+    url: '/admin/sesiones',
+    iconComponent: { name: 'cil-history' }
+  },
+  {
+    name: 'Usuarios',
+    url: '/admin/usuarios',
+    iconComponent: { name: 'cil-people' }
+  }
+];
 export const navItems: INavData[] = [
   {
     name: 'Dashboard',

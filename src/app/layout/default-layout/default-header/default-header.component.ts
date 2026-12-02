@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import {
   AvatarComponent,
@@ -23,6 +23,7 @@ import {
 } from '@coreui/angular';
 
 import { IconDirective } from '@coreui/icons-angular';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-default-header',
@@ -33,6 +34,19 @@ export class DefaultHeaderComponent extends HeaderComponent {
 
   readonly #colorModeService = inject(ColorModeService);
   readonly colorMode = this.#colorModeService.colorMode;
+
+  readonly #authService = inject(AuthService);
+  readonly #router = inject(Router);
+  readonly user = this.#authService.user;
+  readonly userInitial = computed(() => {
+    const user = this.user();
+    return (user?.displayName ?? user?.email ?? '?').charAt(0).toUpperCase();
+  });
+
+  async logout(): Promise<void> {
+    await this.#authService.signOut();
+    await this.#router.navigate(['/login']);
+  }
 
   readonly colorModes = [
     { name: 'light', text: 'Light', icon: 'cilSun' },

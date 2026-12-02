@@ -94,7 +94,18 @@ import {
   cilUser,
   cilUserFemale,
   cilUserFollow,
-  cilUserUnfollow
+  cilUserUnfollow,
+  cilClock,
+  cilGlobeAlt,
+  cilHistory,
+  cilInput,
+  cilLaptop,
+  cilMobile,
+  cilReload,
+  cilScreenDesktop,
+  cilSearch,
+  cilShieldAlt,
+  cilTablet
 } from '@coreui/icons';
 
 import { signet } from './signet';
@@ -197,6 +208,17 @@ export const iconSubset = {
   cilUserFemale,
   cilUserFollow,
   cilUserUnfollow,
+  cilClock,
+  cilGlobeAlt,
+  cilHistory,
+  cilInput,
+  cilLaptop,
+  cilMobile,
+  cilReload,
+  cilScreenDesktop,
+  cilSearch,
+  cilShieldAlt,
+  cilTablet,
   logo,
   signet
 };

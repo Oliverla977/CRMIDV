@@ -1,0 +1,153 @@
+<c-card class="mb-4">
+  <c-card-header class="d-flex flex-wrap align-items-center gap-2">
+    <div class="me-auto">
+      <h5 class="mb-0">
+        <svg cIcon class="me-2" name="cilPeople"></svg>Usuarios
+      </h5>
+      <div class="small text-body-secondary">Personas que han iniciado sesión en el sistema y su rol asignado</div>
+    </div>
+    <button cButton color="primary" variant="outline" size="sm" [disabled]="loading()" (click)="reload()">
+      <svg cIcon class="me-1" name="cilReload"></svg>Actualizar
+    </button>
+  </c-card-header>
+
+  <c-card-body>
+    @if (roleSummary().length) {
+      <c-row>
+        @for (role of roleSummary(); track role.id) {
+          <c-col xs="6" md="4" xl>
+            <div class="border-start border-start-4 py-1 px-3 mb-3" [class]="'border-start-' + roleColor(role.id)">
+              <div class="text-body-secondary text-truncate small" [title]="role.name">{{ role.name }}</div>
+              <div class="fs-5 fw-semibold">{{ role.count }}</div>
+            </div>
+          </c-col>
+        }
+      </c-row>
+      <hr class="mt-0" />
+    }
+
+    <c-row class="g-2 mb-3 align-items-center">
+      <c-col xs="12" md="6" lg="5">
+        <c-input-group>
+          <span cInputGroupText>
+            <svg cIcon name="cilSearch"></svg>
+          </span>
+          <input
+            cFormControl
+            type="search"
+            placeholder="Buscar por nombre o correo"
+            aria-label="Buscar usuarios"
+            [value]="search()"
+            (input)="onSearch($event)"
+          />
+        </c-input-group>
+      </c-col>
+      <c-col xs="12" md="6" lg="4" class="ms-lg-auto">
+        <select cSelect aria-label="Filtrar por rol" [value]="roleFilter()" (change)="onRoleFilter($event)">
+          <option value="">Todos los roles</option>
+          @for (role of roles(); track role.id) {
+            <option [value]="role.id">{{ role.name }}</option>
+          }
+        </select>
+      </c-col>
+    </c-row>
+
+    @if (error(); as message) {
+      <c-alert color="danger">{{ message }}</c-alert>
+    }
+    @if (success(); as message) {
+      <c-alert color="success" [dismissible]="true" (visibleChange)="$event || success.set(null)">{{ message }}</c-alert>
+    }
+
+    @if (loading()) {
+      <div class="text-center py-5">
+        <c-spinner color="primary" />
+      </div>
+    } @else {
+      <table [hover]="true" [responsive]="true" [striped]="true" align="middle" cTable class="mb-0 border">
+        <thead class="text-nowrap">
+        <tr>
+          <th class="bg-body-tertiary text-center">
+            <svg cIcon name="cilPeople"></svg>
+          </th>
+          <th class="bg-body-tertiary">Usuario</th>
+          <th class="bg-body-tertiary">Rol</th>
+          <th class="bg-body-tertiary">Fecha de registro</th>
+          <th class="bg-body-tertiary">Último acceso</th>
+          <th class="bg-body-tertiary">UID</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (user of filtered(); track user.uid) {
+            <tr>
+              <td class="text-center">
+                @if (user.photoURL) {
+                  <c-avatar size="md" [src]="user.photoURL" />
+                } @else {
+                  <c-avatar size="md" color="primary" textColor="white">{{ initialOf(user.displayName, user.email) }}</c-avatar>
+                }
+              </td>
+              <td>
+                <div class="text-nowrap">{{ user.displayName || 'Sin nombre' }}</div>
+                <div class="small text-body-secondary text-nowrap">{{ user.email }}</div>
+              </td>
+              <td>
+                @if (user.uid === currentUid() || !roles().length) {
+                  <c-badge [color]="roleColor(user.roleId)">{{ roleName(user.roleId) }}</c-badge>
+                  @if (user.uid === currentUid()) {
+                    <div class="small text-body-secondary mt-1">Tú (no puedes cambiar tu propio rol)</div>
+                  }
+                } @else {
+                  <div class="d-flex align-items-center gap-2">
+                    <select
+                      cSelect
+                      sizing="sm"
+                      class="border-start border-start-4"
+                      style="min-width: 12rem"
+                      [class]="'border-start-' + roleColor(user.roleId)"
+                      [attr.aria-label]="'Rol de ' + (user.displayName || user.email)"
+                      [disabled]="isSaving(user.uid)"
+                      (change)="changeRole(user, $event)"
+                    >
+                      @for (role of roles(); track role.id) {
+                        <option [value]="role.id" [selected]="role.id === user.roleId">{{ role.name }}</option>
+                      }
+                    </select>
+                    @if (isSaving(user.uid)) {
+                      <c-spinner size="sm" color="primary" aria-label="Guardando" />
+                    }
+                  </div>
+                }
+              </td>
+              <td class="text-nowrap">
+                <div>{{ user.createdAt.toDate() | date: 'dd/MM/yyyy' }}</div>
+                <div class="small text-body-secondary">{{ user.createdAt.toDate() | date: 'HH:mm' }}</div>
+              </td>
+              <td class="text-nowrap">
+                <div class="fw-semibold">{{ user.lastLoginAt.toDate() | date: 'dd/MM/yyyy' }}</div>
+                <div class="small text-body-secondary">{{ user.lastLoginAt.toDate() | date: 'HH:mm' }}</div>
+              </td>
+              <td>
+                <code class="small text-body-secondary">{{ user.uid }}</code>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center text-body-secondary py-4">
+                {{ users().length ? 'Ningún usuario coincide con el filtro.' : 'Aún no hay usuarios registrados.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </c-card-body>
+
+  @if (!loading()) {
+    <c-card-footer>
+      <span class="small text-body-secondary">
+        Mostrando {{ filtered().length }} de {{ users().length }} usuarios
+      </span>
+    </c-card-footer>
+  }
+</c-card>

@@ -16,6 +16,8 @@ import {
 import { IconModule, IconSetService } from '@coreui/icons-angular';
 import { iconSubset } from '../../../icons/icon-subset';
 import { DefaultHeaderComponent } from './default-header.component';
+import { signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 
 describe('DefaultHeaderComponent', () => {
   let component: DefaultHeaderComponent;
@@ -25,7 +27,11 @@ describe('DefaultHeaderComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
     imports: [GridModule, HeaderModule, IconModule, NavModule, BadgeModule, AvatarModule, DropdownModule, BreadcrumbModule, SidebarModule, ProgressModule, ButtonGroupModule, ReactiveFormsModule, DefaultHeaderComponent],
-    providers: [IconSetService, provideRouter([])]
+    providers: [
+      IconSetService,
+      provideRouter([]),
+      { provide: AuthService, useValue: { user: signal(null), signOut: () => Promise.resolve() } }
+    ]
 })
       .compileComponents();
   });

@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
-import { ButtonModule, CardModule, FormModule, GridModule } from '@coreui/angular';
 import { LoginComponent } from './login.component';
-import { IconModule } from '@coreui/icons-angular';
 import { IconSetService } from '@coreui/icons-angular';
 import { iconSubset } from '../../../icons/icon-subset';
+import { AuthService } from '../../../core/auth/auth.service';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -13,10 +14,17 @@ describe('LoginComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-    imports: [FormModule, CardModule, GridModule, ButtonModule, IconModule, LoginComponent],
-    providers: [IconSetService]
-})
-    .compileComponents();
+      imports: [LoginComponent],
+      providers: [
+        IconSetService,
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { isAuthenticated: signal(false), signInWithGoogle: () => Promise.resolve() }
+        }
+      ]
+    })
+      .compileComponents();
   });
 
   beforeEach(() => {
@@ -30,5 +38,10 @@ describe('LoginComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should render the Google sign-in button', () => {
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button.google-btn');
+    expect(button.textContent).toContain('Continuar con Google');
   });
 });

@@ -1,0 +1,23 @@
+.login-page {
+  background: linear-gradient(135deg, var(--cui-primary-bg-subtle) 0%, var(--cui-body-bg) 60%);
+}
+
+.login-card {
+  border-radius: 1rem;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: var(--cui-white);
+  background-color: var(--cui-primary);
+}
+
+.google-btn {
+  font-weight: 500;
+  min-height: 3rem;
+}

@@ -1,0 +1,176 @@
+<c-card class="mb-4">
+  <c-card-header class="d-flex flex-wrap align-items-center gap-2">
+    <div class="me-auto">
+      <h5 class="mb-0">
+        <svg cIcon class="me-2" name="cilHistory"></svg>Bitácora de sesiones
+      </h5>
+      <div class="small text-body-secondary">Inicios y cierres de sesión, del más reciente al más antiguo</div>
+    </div>
+    <button cButton color="primary" variant="outline" size="sm" [disabled]="loading()" (click)="reload()">
+      <svg cIcon class="me-1" name="cilReload"></svg>Actualizar
+    </button>
+  </c-card-header>
+
+  <c-card-body>
+    <c-row>
+      <c-col xs="6" lg="3">
+        <div class="border-start border-start-4 border-start-info py-1 px-3 mb-3">
+          <div class="text-body-secondary text-truncate small">Registros cargados</div>
+          <div class="fs-5 fw-semibold">{{ stats().total }}</div>
+        </div>
+      </c-col>
+      <c-col xs="6" lg="3">
+        <div class="border-start border-start-4 border-start-success py-1 px-3 mb-3">
+          <div class="text-body-secondary text-truncate small">Inicios de sesión</div>
+          <div class="fs-5 fw-semibold">{{ stats().logins }}</div>
+        </div>
+      </c-col>
+      <c-col xs="6" lg="3">
+        <div class="border-start border-start-4 border-start-secondary py-1 px-3 mb-3">
+          <div class="text-body-secondary text-truncate small">Cierres de sesión</div>
+          <div class="fs-5 fw-semibold">{{ stats().logouts }}</div>
+        </div>
+      </c-col>
+      <c-col xs="6" lg="3">
+        <div class="border-start border-start-4 border-start-warning py-1 px-3 mb-3">
+          <div class="text-body-secondary text-truncate small">Usuarios distintos</div>
+          <div class="fs-5 fw-semibold">{{ stats().users }}</div>
+        </div>
+      </c-col>
+    </c-row>
+
+    <hr class="mt-0" />
+
+    <c-row class="g-2 mb-3 align-items-center">
+      <c-col xs="12" md="6" lg="5">
+        <c-input-group>
+          <span cInputGroupText>
+            <svg cIcon name="cilSearch"></svg>
+          </span>
+          <input
+            cFormControl
+            type="search"
+            placeholder="Buscar por nombre, correo, navegador o sistema"
+            aria-label="Buscar en la bitácora"
+            [value]="search()"
+            (input)="onSearch($event)"
+          />
+        </c-input-group>
+      </c-col>
+      <c-col xs="12" md="6" lg="7" class="text-md-end">
+        <c-button-group role="group" aria-label="Filtrar por evento">
+          @for (filter of filters; track filter.value) {
+            <button
+              cButton
+              type="button"
+              color="secondary"
+              variant="outline"
+              [active]="eventFilter() === filter.value"
+              (click)="eventFilter.set(filter.value)"
+            >
+              {{ filter.label }}
+            </button>
+          }
+        </c-button-group>
+      </c-col>
+    </c-row>
+
+    @if (error(); as message) {
+      <c-alert color="danger">{{ message }}</c-alert>
+    }
+
+    @if (loading()) {
+      <div class="text-center py-5">
+        <c-spinner color="primary" />
+      </div>
+    } @else {
+      <table [hover]="true" [responsive]="true" [striped]="true" align="middle" cTable class="mb-0 border">
+        <thead class="text-nowrap">
+        <tr>
+          <th class="bg-body-tertiary text-center">
+            <svg cIcon name="cilPeople"></svg>
+          </th>
+          <th class="bg-body-tertiary">Usuario</th>
+          <th class="bg-body-tertiary text-center">Evento</th>
+          <th class="bg-body-tertiary">Fecha</th>
+          <th class="bg-body-tertiary">Dispositivo</th>
+          <th class="bg-body-tertiary">Región</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (log of filtered(); track log.id) {
+            <tr>
+              <td class="text-center">
+                @if (log.photoURL) {
+                  <c-avatar size="md" [src]="log.photoURL" />
+                } @else {
+                  <c-avatar size="md" color="primary" textColor="white">{{ initialOf(log.displayName, log.email) }}</c-avatar>
+                }
+              </td>
+              <td>
+                <div class="text-nowrap">{{ log.displayName || 'Sin nombre' }}</div>
+                <div class="small text-body-secondary text-nowrap">{{ log.email }}</div>
+              </td>
+              <td class="text-center">
+                @if (log.event === 'login') {
+                  <c-badge color="success">
+                    <svg cIcon class="me-1" name="cilInput" size="sm"></svg>Inicio
+                  </c-badge>
+                } @else {
+                  <c-badge color="secondary">
+                    <svg cIcon class="me-1" name="cilAccountLogout" size="sm"></svg>Cierre
+                  </c-badge>
+                }
+              </td>
+              <td class="text-nowrap">
+                @if (log.createdAt) {
+                  <div class="fw-semibold">{{ log.createdAt.toDate() | date: 'dd/MM/yyyy' }}</div>
+                  <div class="small text-body-secondary">{{ log.createdAt.toDate() | date: 'HH:mm:ss' }}</div>
+                } @else {
+                  <span class="text-body-secondary">—</span>
+                }
+              </td>
+              <td>
+                <div class="d-flex align-items-center text-nowrap" [title]="log.device.userAgent">
+                  <svg cIcon class="me-2 text-body-secondary" [name]="deviceIcon(log.device.deviceType)" size="lg"></svg>
+                  <div>
+                    <div>{{ log.device.browser }} · {{ log.device.os }}</div>
+                    <div class="small text-body-secondary">
+                      Pantalla {{ log.device.screen }}{{ log.device.touch ? ' · táctil' : '' }}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td class="text-nowrap">
+                <div>{{ log.device.timezone }}</div>
+                <div class="small text-body-secondary">{{ log.device.language }}</div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-center text-body-secondary py-4">
+                {{ logs().length ? 'Ningún registro coincide con el filtro.' : 'Aún no hay registros.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </c-card-body>
+
+  @if (!loading()) {
+    <c-card-footer class="d-flex flex-wrap align-items-center gap-2">
+      <span class="small text-body-secondary me-auto">
+        Mostrando {{ filtered().length }} de {{ logs().length }} registros cargados
+      </span>
+      @if (hasMore()) {
+        <button cButton color="primary" size="sm" [disabled]="loadingMore()" (click)="loadMore()">
+          @if (loadingMore()) {
+            <c-spinner size="sm" class="me-1" aria-hidden="true" />
+          }
+          Cargar más
+        </button>
+      }
+    </c-card-footer>
+  }
+</c-card>
